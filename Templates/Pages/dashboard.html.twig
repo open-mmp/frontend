@@ -1,0 +1,178 @@
+{% extends '/Bases/StandardWebPage.html.twig' %}
+
+{% block title %}Devices{% endblock %}
+{% block breadcrumb %}Devices{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+    <div>
+        <h1 class="page-header__title">Devices</h1>
+        <p class="page-header__sub">
+            {{ devices|length }}
+            router{{ devices|length != 1 ? 's' : '' }}
+            across {{ group_count ?? 1 }}
+            group{{ (group_count ?? 1) != 1 ? 's' : '' }}
+        </p>
+    </div>
+    <div class="page-header__actions">
+        <button class="btn btn-secondary" id="btn-refresh">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Refresh
+        </button>
+        <a href="/devices/add" class="btn btn-primary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Device
+        </a>
+    </div>
+</div>
+
+    <div class="stats-grid">
+    <div class="stat-card green">
+        <div class="stat-card__label">Online</div>
+        <div class="stat-card__value">{{ stats.online ?? 0 }}</div>
+        <div class="stat-card__meta">devices reachable</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-card__label">Offline</div>
+        <div class="stat-card__value">{{ stats.offline ?? 0 }}</div>
+        <div class="stat-card__meta">unreachable</div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-card__label">Warnings</div>
+        <div class="stat-card__value">{{ stats.warning ?? 0 }}</div>
+        <div class="stat-card__meta">need attention</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-card__label">Avg Load</div>
+        <div class="stat-card__value">{{ stats.avg_cpu ?? '-' }}%</div>
+        <div class="stat-card__meta">CPU across fleet</div>
+    </div>
+</div>
+
+    <div class="panel">
+    <div class="panel__header">
+        <div class="panel__title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            All Devices
+        </div>
+        <div class="panel__actions">
+            <button class="btn btn-ghost" style="font-size:12px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="8" y1="12" x2="16" y2="12" />
+                    <line x1="11" y1="18" x2="13" y2="18" />
+                </svg>
+                Filter
+            </button>
+        </div>
+    </div>
+
+        {% if devices is empty %}
+            <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+        <div class="empty-state__title">No devices yet</div>
+        <div class="empty-state__sub">Add your first MikroTik device to get started</div>
+    </div>
+    {% else %}
+            <table class="table">
+        <thead>
+            <tr>
+                <th>Device</th>
+                <th>IP Address</th>
+                <th>Status</th>
+                <th>CPU</th>
+                <th>Memory</th>
+                <th>RouterOS</th>
+                <th>Uptime</th>
+                <th>Tags</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for device in devices %}
+                <tr data-device-id="{{ device.id }}" onclick="window.location='/devices/{{ device.id }}'">
+                    <td>
+                        <div class="device-name">{{ device.name }}</div>
+                        <div class="device-model">{{ device.model ?? 'Unknown model' }}</div>
+                    </td>
+                    <td><span class="mono">{{ device.ip_address }}</span></td>
+                    <td>
+                        {% if device.status == 'online' %}
+                            <span class="badge badge-online">online</span>
+                        {% elseif device.status == 'offline' %}
+                            <span class="badge badge-offline">offline</span>
+                        {% else %}
+                            <span class="badge badge-warning">warning</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="resource-bar">
+                            <div class="resource-bar__track">
+                                <div class="resource-bar__fill {{ device.cpu_load < 60 ? 'low' : (device.cpu_load < 85 ? 'mid' : 'high') }}" style="width: {{ device.cpu_load ?? 0 }}%"></div>
+                            </div>
+                            <span class="resource-bar__label">{{ device.cpu_load ?? '-' }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="resource-bar">
+                            <div class="resource-bar__track">
+                                <div class="resource-bar__fill {{ device.mem_used_pct < 60 ? 'low' : (device.mem_used_pct < 85 ? 'mid' : 'high') }}" style="width: {{ device.mem_used_pct ?? 0 }}%"></div>
+                            </div>
+                            <span class="resource-bar__label">{{ device.mem_used_pct ?? '-' }}%</span>
+                        </div>
+                    </td>
+                    <td><span class="mono">{{ device.ros_version ?? '-' }}</span></td>
+                    <td><span class="uptime">{{ device.uptime ?? '-' }}</span></td>
+                    <td>
+                        {% if device.tags is defined %}
+                            {% for tag in device.tags %}
+                                <span class="tag">{{ tag }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions" onclick="event.stopPropagation()">
+
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+        {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+    // Refresh button with spinner
+    document.getElementById('btn-refresh')?.addEventListener('click', function () {
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           style="animation: spin 0.8s linear infinite">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+      </svg>
+      Refreshing...`;
+        setTimeout(() => window.location.reload(), 800);
+    });
+</script>
+{% endblock %}

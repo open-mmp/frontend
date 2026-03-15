@@ -1,0 +1,75 @@
+- Type: Header
+  Text: Overview
+
+- Type: HREF
+  Text: Dashboard
+  Icon: ph-duotone ph-gauge
+  HREF: /dashboard
+
+- Type: HREF
+  Text: Alerts
+  Icon: ph-duotone ph-bell
+  HREF: /alerts
+  BadgeVar: alert_count
+
+- Type: Header
+  Text: Network
+
+- Type: HREF
+  Text: Devices
+  Icon: ph-duotone ph-desktop
+  HREF: /devices
+  CountVar: device_count
+
+- Type: HREF
+  Text: Topology
+  Icon: ph-duotone ph-network
+  HREF: /topology
+
+- Type: HREF
+  Text: Interfaces
+  Icon: ph-duotone ph-network
+  HREF: /interfaces
+
+- Type: HREF
+  Text: Firewall
+  Icon: ph-duotone ph-wall
+  HREF: /firewall
+
+- Type: HREF
+  Text: DHCP
+  Icon: ph-duotone ph-broadcast
+  HREF: /dhcp
+
+- Type: Header
+  Text: Management
+
+- Type: HREF
+  Text: Scripts
+  Icon: ph-duotone ph-code
+  HREF: /scripts
+  Roles: admin,operator
+
+- Type: HREF
+  Text: Backups
+  Icon: ph-duotone ph-clock-counter-clockwise
+  HREF: /backups
+  Roles: admin,operator
+
+- Type: HREF
+  Text: Scheduler
+  Icon: ph-duotone ph-clock
+  HREF: /scheduler
+  Roles: admin,operator
+
+- Type: HREF
+  Text: Users
+  Icon: ph-duotone ph-users
+  HREF: /users
+  Roles: admin
+
+- Type: HREF
+  Text: Settings
+  Icon: ph-duotone ph-sliders
+  HREF: /settings
+  Roles: admin

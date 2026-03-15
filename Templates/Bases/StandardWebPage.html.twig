@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OpenMMP{% endblock %} - Open MikroTik Management Platform</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+    <link rel="stylesheet" href="/Static/CSS/StandardWebPage.css">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar__logo">
+                <div class="sidebar__logo-mark">
+                    <i class="ph-duotone ph-graph" style="font-size:16px;"></i>
+                </div>
+                <div class="sidebar__logo-text">Open<span>MMP</span></div>
+                <button class="sidebar__close-btn" id="sidebar-close" aria-label="Close menu">
+                    <i class="ph-duotone ph-x" style="font-size:18px;"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar__nav-scroll" aria-label="Main navigation">
+                {% for item in _SIDE_BAR_ %}
+
+                    {% if item.Roles is not defined or _CURRENT_USER_.role in (item.Roles | split(',') | map(r => r | trim)) %}
+
+                        {% if item.Type == 'Header' %}
+                            <div class="sidebar__section">
+                                <div class="sidebar__section-label">{{ item.Text }}</div>
+                            </div>
+
+                        {% elseif item.Type == 'Divider' %}
+                            <div class="sidebar__divider"></div>
+
+                        {% elseif item.Type == 'HREF' %}
+                            {% set is_active = item.HREF == '/'
+                                ? _CURRENT_URL_ == '/'
+                                : _CURRENT_URL_ starts with item.HREF %}
+
+                            <div class="sidebar__section" style="padding-top:0;padding-bottom:0;">
+                                <a href="{{ item.HREF }}" class="sidebar__nav-item{% if is_active %} active{% endif %}" {% if is_active %}aria-current="page" {% endif %}>
+                                    {% if item.Icon is defined %}
+                                        <i class="{{ item.Icon }}"></i>
+                                    {% endif %}
+                                    {{ item.Text }}
+                                    {% if item.CountVar is defined %}
+                                        {% set count_val = attribute(_context, item.CountVar) ?? null %}
+                                        {% if count_val is not null %}
+                                            <span class="sidebar__nav-count">{{ count_val }}</span>
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if item.BadgeVar is defined %}
+                                        {% set badge_val = attribute(_context, item.BadgeVar) ?? 0 %}
+                                        {% if badge_val > 0 %}
+                                            <span class="sidebar__nav-badge">{{ badge_val }}</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </a>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </nav>
+
+            <div class="sidebar__footer">
+                <a href="/profile" class="sidebar__user">
+                    <div class="sidebar__user-avatar">{{ _CURRENT_USER_.initials }}</div>
+                    <div class="sidebar__user-info">
+                        <div class="sidebar__user-name">{{ _CURRENT_USER_.name }}</div>
+                        <div class="sidebar__user-role">
+                            <span class="role-chip role-chip--{{ _CURRENT_USER_.role }}">
+                                {{ _CURRENT_USER_.role | role_label }}
+                            </span>
+                        </div>
+                    </div>
+                    <i class="ph-duotone ph-caret-right" style="font-size:13px;color:var(--text-muted);"></i>
+                </a>
+            </div>
+
+        </aside>
+
+        <header class="topbar">
+            <div class="topbar__left">
+                <button class="topbar__menu-btn" id="sidebar-open" aria-label="Open menu" aria-expanded="false"
+                        aria-controls="sidebar">
+                    <i class="ph-duotone ph-list" style="font-size:18px;"></i>
+                </button>
+                <span style="color:var(--text-muted)">OpenMMP</span>
+                <span class="topbar__breadcrumb-sep">/</span>
+                <span class="topbar__breadcrumb-current">{% block breadcrumb %}{% endblock %}</span>
+            </div>
+
+            <div class="topbar__right">
+
+                <div class="topbar__search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="text" placeholder="Search... (⌘K)" id="global-search" autocomplete="off">
+                </div>
+
+                <div class="topbar__dropdown-anchor">
+                    <button class="topbar__icon-btn" id="notif-btn" aria-haspopup="true" aria-expanded="false"
+                            aria-controls="notif-panel" title="Notifications">
+                        <i class="ph-duotone ph-bell" style="font-size:16px;"></i>
+                        {% if alert_count > 0 %}
+                            <span class="topbar__badge"></span>
+                        {% endif %}
+                    </button>
+                    <div class="topbar__panel" id="notif-panel" role="dialog" aria-label="Notifications">
+                        <div class="topbar__panel-header">
+                            <span class="topbar__panel-title">Notifications</span>
+                            <a href="/alerts" class="topbar__panel-link">View all</a>
+                        </div>
+                        <div class="topbar__panel-body" id="notif-list">
+                            <div class="topbar__panel-empty">
+                                <i class="ph-duotone ph-bell-slash"></i>
+                                <span>No new notifications</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if _CURRENT_USER_.role in ['admin', 'operator'] %}
+                    <a href="/terminal" class="topbar__icon-btn" title="Quick terminal">
+                    <i class="ph-duotone ph-terminal" style="font-size:16px;"></i>
+                </a>
+                {% endif %}
+
+                <div class="topbar__dropdown-anchor">
+                    <button class="topbar__avatar" id="user-menu-btn" aria-haspopup="true" aria-expanded="false"
+                            aria-controls="user-menu" title="{{ _CURRENT_USER_.name }}">
+                        {{ _CURRENT_USER_.initials }}
+                    </button>
+                    <div class="topbar__panel topbar__panel--right" id="user-menu" role="menu">
+
+                        {# User info header #}
+                        <div class="topbar__panel-header" style="gap:12px; padding:14px 16px; align-items:center;">
+                            <div class="sidebar__user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">
+                                {{ _CURRENT_USER_.initials }}
+                            </div>
+                            <div style="min-width:0;">
+                                <div
+                                        style="font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    {{ _CURRENT_USER_.name }}
+                                </div>
+                                <div style="margin-top:3px;">
+                                    <span class="role-chip role-chip--{{ _CURRENT_USER_.role }}">
+                                        {{ _CURRENT_USER_.role | role_label }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="topbar__panel-body" style="padding:6px;">
+                            <a href="/profile" class="topbar__menu-item" role="menuitem">
+                                <i class="ph-duotone ph-user"></i> Profile
+                            </a>
+                            {% if _CURRENT_USER_.role == 'admin' %}
+                                <a href="/settings" class="topbar__menu-item" role="menuitem">
+                                    <i class="ph-duotone ph-sliders"></i> Settings
+                                </a>
+                            {% endif %}
+                            <div class="topbar__menu-divider"></div>
+                            <a href="/logout" class="topbar__menu-item topbar__menu-item--danger" role="menuitem">
+                                <i class="ph-duotone ph-sign-out"></i> Sign out
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </header>
+
+        <main class="main" id="main-content">
+            {% block content %}{% endblock %}
+        </main>
+
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/Static/JS/StandardWebPage.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

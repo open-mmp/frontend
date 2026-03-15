@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - OpenMMP</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+    <link rel="stylesheet" href="/Static/CSS/StandardWebPage.css">
+</head>
+
+<body>
+
+    <div class="login-page">
+        <div class="login-card">
+
+            <div class="login-logo">
+                <div class="login-logo__mark">
+                    <i class="ph-duotone ph-graph" style="font-size:20px;"></i>
+                </div>
+                <div class="login-logo__text">Open<span>MMP</span></div>
+            </div>
+
+            <div class="login-box">
+                <div class="login-box__title">Welcome back</div>
+                <div class="login-box__sub">Sign in to your OpenMMP instance</div>
+
+                <div id="setup-banner" style="display:none;border-color:rgba(77,159,255,0.4);background:var(--blue-dim);" class="login-alert">
+                    <i class="ph-duotone ph-info" style="color:var(--blue);flex-shrink:0;"></i>
+                    <span style="color:var(--blue)">
+                        No users yet - run
+                        <code style="font-family:var(--font-mono);font-size:12px;background:rgba(77,159,255,0.15);padding:1px 5px;border-radius:3px;">python -m api.cli setup</code>
+                        on the server to create your admin account.
+                    </span>
+                </div>
+
+                {% if LoginError is defined and LoginError %}
+                    <div class="login-alert">
+                    <i class="ph-duotone ph-warning"></i>
+                    <span>{{ LoginError }}</span>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="/login" novalidate id="login-form" autocomplete="on">
+                    <div class="form-group">
+                        <label class="form-label" for="username">Username</label>
+                        <input class="form-control{{ LoginError is defined and LoginError ? ' form-control--error' }}"
+                               type="text" id="username" name="username" value="{{ LastUsername ?? '' }}"
+                               placeholder="admin" autocomplete="username" autofocus required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="password-wrapper">
+                            <input
+                                    class="form-control has-toggle{{ LoginError is defined and LoginError ? ' form-control--error' }}"
+                                    type="password" id="password" name="password" placeholder="••••••••"
+                                    autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" id="pw-toggle"
+                                    aria-label="Toggle password visibility">
+                                <i class="ph-duotone ph-eye" id="pw-toggle-icon"></i>
+                            </button>
+                        </div>
+                        {% if LoginError is defined and LoginError %}
+                            <div class="form-error">
+                            <i class="ph-duotone ph-warning-circle"></i>
+                            <span>{{ LoginError }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="login-options">
+                        <a href="/forgot-password" class="login-forgot">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-login" id="submit-btn">
+                        <i class="ph-duotone ph-sign-in"></i>
+                        Sign in
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="login-footer">
+                <a href="https://github.com/open-mmp/open-mmp" target="_blank" rel="noopener">OpenMMP</a>
+                &nbsp;&middot;&nbsp; open source MikroTik management
+            </div>
+
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20%,
+            60% {
+                transform: translateX(-6px);
+            }
+            40%,
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        {% if LoginError is defined and LoginError %}
+            .login-box {
+                animation: shake 0.4s ease;
+            }
+        {% endif %}
+    </style>
+
+    <script>
+        (async function checkSetup() {
+            try {
+                const res = await fetch('http://localhost:8000/api/setup/status');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.needs_setup) {
+                    document.getElementById('setup-banner').style.display = 'flex';
+                    document.getElementById('submit-btn').disabled = true;
+                    document.getElementById('submit-btn').title = 'Create an admin user first';
+                }
+            } catch {}
+        })();
+
+        document.getElementById('pw-toggle').addEventListener('click', function () {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('pw-toggle-icon');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'ph-duotone ph-eye-slash' : 'ph-duotone ph-eye';
+            this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+
+        document.getElementById('login-form').addEventListener('submit', function () {
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph-duotone ph-spinner" style="animation:spin 0.8s linear infinite"></i> Signing in...';
+        });
+    </script>
+</body>
+</html>
